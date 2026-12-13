@@ -32,6 +32,14 @@ module Rubyzen
         ConstantsCollection.new(all_constants)
       end
 
+      # Returns all regular expression literals across every class.
+      #
+      # @return [RegexpsCollection]
+      def regexps
+        all_regexps = flat_map(&:regexps).uniq { |regexp| regexp.node.object_id }
+        RegexpsCollection.new(all_regexps)
+      end
+
       # Returns all macro invocations across every class.
       #
       # @return [MacrosCollection]

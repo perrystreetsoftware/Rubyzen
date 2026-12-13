@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0]
+
+### Added
+
+- **`RegexpDeclaration`** — a regular expression literal (`/.../` or `%r{...}`) with `#pattern`
+  (the text between the delimiters, interpolated segments left out), `#options` (the flags,
+  e.g. `[:i, :x]`) and `#name` (the full literal source).
+- **`#regexps`** on `FileDeclaration` and `ClassDeclaration`, returning a `RegexpsCollection`.
+  Bridged on `FileCollection` and `ClassesCollection`.
+
+All additions are backward-compatible; no existing API changed.
+
 ## [0.4.0]
 
 ### Added

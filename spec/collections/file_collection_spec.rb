@@ -54,6 +54,17 @@ RSpec.describe Rubyzen::Collections::FileCollection do
     end
   end
 
+  describe '#regexps' do
+    it 'returns a RegexpsCollection from all files' do
+      file1 = parse_ruby("A = /^a$/\nx = 1", file_path: '/app/a.rb')
+      file2 = parse_ruby("B = /\\Ab\\z/\nx = 1", file_path: '/app/b.rb')
+      coll = Rubyzen::Collections::FileCollection.new([file1, file2])
+
+      expect(coll.regexps).to be_a(Rubyzen::Collections::RegexpsCollection)
+      expect(coll.regexps.map(&:pattern)).to contain_exactly('^a$', '\Ab\z')
+    end
+  end
+
   describe '#requires' do
     it 'returns a RequiresCollection' do
       file = parse_ruby(<<~RUBY, file_path: '/app/init.rb')

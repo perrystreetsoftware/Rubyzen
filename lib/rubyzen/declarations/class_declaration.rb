@@ -17,6 +17,7 @@ module Rubyzen
       include Rubyzen::Providers::LinesOfCodeProvider
       include Rubyzen::Providers::ClassNameProvider
       include Rubyzen::Providers::ConstantsProvider
+      include Rubyzen::Providers::RegexpsProvider
       include Rubyzen::Providers::AttributesProvider
       include Rubyzen::Providers::MacrosProvider
       include Rubyzen::Providers::RescuesProvider

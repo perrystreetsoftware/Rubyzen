@@ -46,6 +46,27 @@ RSpec.describe Rubyzen::Collections::ClassesCollection do
     end
   end
 
+  describe '#regexps' do
+    it 'returns all regexps across classes' do
+      file = parse_ruby(<<~'RUBY')
+        class Foo
+          PATTERN = /^abc$/
+        end
+
+        class Bar
+          def check(value)
+            value.match?(/\Adef\z/)
+          end
+        end
+      RUBY
+      classes = Rubyzen::Collections::ClassesCollection.new(file.classes)
+
+      regexps = classes.regexps
+      expect(regexps).to be_a(Rubyzen::Collections::RegexpsCollection)
+      expect(regexps.map(&:pattern)).to contain_exactly('^abc$', '\Adef\z')
+    end
+  end
+
   describe '#macros' do
     it 'returns all macros across classes' do
       macros = classes.macros

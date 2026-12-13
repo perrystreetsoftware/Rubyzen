@@ -53,6 +53,7 @@ Project
         │     │     └── .raises → RaisesCollection
         │     ├── .attributes → AttributesCollection
         │     ├── .constants → ConstantsCollection
+        │     ├── .regexps → RegexpsCollection
         │     ├── .macros → MacrosCollection
         │     ├── .rescues → RescuesCollection
         │     └── .raises → RaisesCollection
@@ -64,6 +65,7 @@ Project
         │     │     └── .expressions → ExpressionsCollection (also via .return_expressions)
         │     └── .assignments → AssignmentsCollection
         ├── .constants → ConstantsCollection
+        ├── .regexps → RegexpsCollection
         └── .requires → RequiresCollection
 ```
 
@@ -89,6 +91,7 @@ lib/rubyzen/
 │   ├── call_site_declaration.rb
 │   ├── block_declaration.rb
 │   ├── constant_declaration.rb
+│   ├── regexp_declaration.rb
 │   ├── require_declaration.rb
 │   ├── attribute_declaration.rb
 │   ├── if_statement_declaration.rb
@@ -105,6 +108,7 @@ lib/rubyzen/
 │   ├── call_site_collection.rb
 │   ├── blocks_collection.rb
 │   ├── constants_collection.rb
+│   ├── regexps_collection.rb
 │   ├── requires_collection.rb
 │   ├── attributes_collection.rb
 │   ├── macros_collection.rb
@@ -121,6 +125,7 @@ lib/rubyzen/
 │   ├── blocks_provider.rb
 │   ├── if_statements_provider.rb
 │   ├── constants_provider.rb
+│   ├── regexps_provider.rb
 │   ├── requires_provider.rb
 │   ├── attributes_provider.rb
 │   ├── macros_provider.rb
@@ -230,8 +235,8 @@ Each declaration wraps an AST node and exposes domain-specific methods:
 
 | Declaration | Key Methods | Providers |
 |---|---|---|
-| `FileDeclaration` | `name`, `classes`, `modules` | FilePathProvider, LinesOfCodeProvider, ConstantsProvider, RequiresProvider, CallSiteProvider, BlocksProvider |
-| `ClassDeclaration` | `name`, `superclass_name`, `instance_methods`, `class_methods`, `top_level_module` | FilePathProvider, ClassNameProvider, LinesOfCodeProvider, ConstantsProvider, AttributesProvider, MacrosProvider, BlocksProvider, IfStatementsProvider, RescuesProvider, RaisesProvider |
+| `FileDeclaration` | `name`, `classes`, `modules` | FilePathProvider, LinesOfCodeProvider, ConstantsProvider, RegexpsProvider, RequiresProvider, CallSiteProvider, BlocksProvider |
+| `ClassDeclaration` | `name`, `superclass_name`, `instance_methods`, `class_methods`, `top_level_module` | FilePathProvider, ClassNameProvider, LinesOfCodeProvider, ConstantsProvider, RegexpsProvider, AttributesProvider, MacrosProvider, BlocksProvider, IfStatementsProvider, RescuesProvider, RaisesProvider |
 | `MethodDeclaration` | `name`, `parameters`, `parameters?`, `returns`, `return_expressions`, `assignments` | FilePathProvider, ClassNameProvider, LinesOfCodeProvider, CallSiteProvider, BlocksProvider, IfStatementsProvider, ConstantsProvider, VisibilityProvider, RescuesProvider, RaisesProvider, ReturnsProvider, AssignmentsProvider |
 | `CallSiteDeclaration` | `name`, `receiver`, `receiver_expression`, `method_name`, `arguments`, `enclosing_blocks`, `keyword_args`, `keyword_arg_value_pairs`, `symbols`, `strings` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider, ArgumentsProvider, EnclosingBlocksProvider |
 | `ExpressionDeclaration` | `name`, `constant?`, `local_variable?`, `method_call?`, `constructor?`, `hash_literal?`, `symbol?`, `string?`, `constant_name`, `method_name` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
@@ -240,6 +245,7 @@ Each declaration wraps an AST node and exposes domain-specific methods:
 | `BlockDeclaration` | `name`, `method_name`, `returns`, `return_expressions`, `assignments` | FilePathProvider, LineNumberProvider, ClassNameProvider, LinesOfCodeProvider, SourceCodeProvider, CallSiteProvider, RescuesProvider, RaisesProvider, ReturnsProvider, AssignmentsProvider |
 | `ParameterDeclaration` | `name`, `default_value` | FilePathProvider, LineNumberProvider, ClassNameProvider |
 | `ConstantDeclaration` | `name`, `value`, `assignment?`, `reference?`, `top_level?` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
+| `RegexpDeclaration` | `name`, `pattern`, `options` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `AttributeDeclaration` | `name`, `symbols`, `reader?`, `writer?`, `accessor?` | FilePathProvider, ClassNameProvider, LineNumberProvider, VisibilityProvider |
 | `MacroDeclaration` | `name`, `symbols`, `strings`, `keyword_args`, `receiver` | FilePathProvider, ClassNameProvider, LineNumberProvider, SourceCodeProvider |
 | `RequireDeclaration` | `name`, `required_path`, `require?`, `require_relative?` | FilePathProvider, LineNumberProvider |
