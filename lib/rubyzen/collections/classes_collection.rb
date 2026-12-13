@@ -36,7 +36,7 @@ module Rubyzen
       #
       # @return [RegexpsCollection]
       def regexps
-        all_regexps = flat_map(&:regexps)
+        all_regexps = flat_map(&:regexps).uniq { |regexp| regexp.node.object_id }
         RegexpsCollection.new(all_regexps)
       end
 
