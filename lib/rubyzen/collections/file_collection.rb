@@ -53,6 +53,14 @@ module Rubyzen
         ConstantsCollection.new(all_constants)
       end
 
+      # Returns all regular expression literals across every file.
+      #
+      # @return [RegexpsCollection]
+      def regexps
+        all_regexps = flat_map(&:regexps)
+        RegexpsCollection.new(all_regexps)
+      end
+
       # Returns all require/require_relative/load statements across every file.
       #
       # @return [RequiresCollection]
