@@ -5,7 +5,7 @@ module Rubyzen
       # @return [Rubyzen::Collections::RegexpsCollection] collection of regexp declarations
       def regexps
         Collections::RegexpsCollection.new(
-          node.each_descendant(:regexp).map do |regexp_node|
+          node.each_node(:regexp).map do |regexp_node|
             Declarations::RegexpDeclaration.new(regexp_node, self)
           end
         )
