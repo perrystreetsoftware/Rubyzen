@@ -25,11 +25,19 @@ module Rubyzen
         @parent = parent
       end
 
-      # Returns the parameter name.
+      # Returns the parameter name. An anonymous keyword rest parameter (`**`)
+      # has no name in the AST, so it is reported as `:**`.
       #
       # @return [Symbol]
       def name
-        node.name
+        node.name || (keyword_rest? ? :** : nil)
+      end
+
+      # Whether this is a keyword rest parameter (`**` or `**opts`).
+      #
+      # @return [Boolean]
+      def keyword_rest?
+        node.kwrestarg_type?
       end
 
       # Returns the default value if one is defined.

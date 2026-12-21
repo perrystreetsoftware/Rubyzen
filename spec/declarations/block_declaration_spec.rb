@@ -28,6 +28,54 @@ RSpec.describe Rubyzen::Declarations::BlockDeclaration do
     end
   end
 
+  describe '#statements' do
+    it 'returns each top-level statement of a multi-statement body' do
+      file = parse_ruby(<<~RUBY)
+        it 'works' do
+          create(:record)
+          result
+          expect(result).to eq(1)
+        end
+        x = 1
+      RUBY
+
+      statements = file.blocks.first.statements
+      expect(statements).to be_a(Rubyzen::Collections::ExpressionsCollection)
+      expect(statements.map(&:source_code)).to eq(['create(:record)', 'result', 'expect(result).to eq(1)'])
+    end
+
+    it 'returns the single expression of a one-statement body' do
+      file = parse_ruby(<<~RUBY)
+        it { expect(result).to eq(1) }
+        x = 1
+      RUBY
+
+      expect(file.blocks.first.statements.map(&:source_code)).to eq(['expect(result).to eq(1)'])
+    end
+
+    it 'does not split a nested call into statements' do
+      file = parse_ruby(<<~RUBY)
+        it 'works' do
+          create(:record, target: build(:target))
+          expect(result).to eq(1)
+        end
+        x = 1
+      RUBY
+
+      expect(file.blocks.first.statements.size).to eq(2)
+    end
+
+    it 'returns nothing for an empty body' do
+      file = parse_ruby(<<~RUBY)
+        it 'works' do
+        end
+        x = 1
+      RUBY
+
+      expect(file.blocks.first.statements).to be_empty
+    end
+  end
+
   describe '#lines_of_code' do
     it 'returns the line count of the block' do
       blocks = blocks_from("items.each do |i|\n  puts i\nend")
