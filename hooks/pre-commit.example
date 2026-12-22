@@ -57,7 +57,7 @@ fi
 
 SNAPSHOT=$(mktemp -d "${TMPDIR:-/tmp}/rubyzen-skills.XXXXXX") || exit 1
 trap 'rm -rf "$SNAPSHOT"' EXIT
-git ls-files -z -- "$RUBYZEN_CONFIG" "${RULES_DIRS[@]}" "$SKILL_DIR" | git checkout-index -z --stdin --prefix="$SNAPSHOT/"
+git ls-files -z -- "$RUBYZEN_CONFIG" "${RULES_DIRS[@]}" | git checkout-index -z --stdin --prefix="$SNAPSHOT/"
 
 # Run bundler from the repository root, so that rbenv and asdf use the Ruby version of the project.
 if ! BUNDLE_GEMFILE="$ROOT/$GEMFILE" bundle exec rubyzen-skills --quiet --config "$SNAPSHOT/$RUBYZEN_CONFIG"; then
@@ -69,10 +69,13 @@ if [ ! -f "$SNAPSHOT/$SKILL_DIR/SKILL.md" ]; then
   exit 1
 fi
 
-rm -rf "$SKILL_DIR"
-mkdir -p "$(dirname "$SKILL_DIR")"
-cp -R "$SNAPSHOT/$SKILL_DIR" "$SKILL_DIR"
-git add -A -- "$SKILL_DIR" || exit 1
+# Replace the generated files and add them to the commit. Hidden files, such as .DS_Store, stay as
+# they are, because they are not part of the skill.
+mkdir -p "$SKILL_DIR"
+(cd "$SKILL_DIR" && find . ! -type d ! -path '*/.*' -exec rm -f {} +)
+cp -R "$SNAPSHOT/$SKILL_DIR/." "$SKILL_DIR/"
+(cd "$SNAPSHOT" && find "$SKILL_DIR" -type f -print0) | xargs -0 git add -- || exit 1
+git add -u -- "$SKILL_DIR" || exit 1
 if ! git diff --cached --quiet -- "$SKILL_DIR"; then
   echo "pre-commit: the commit includes the generated skill files in $SKILL_DIR." >&2
 fi

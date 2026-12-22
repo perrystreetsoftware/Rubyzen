@@ -32,6 +32,13 @@ RSpec.describe Rubyzen::Skills::Config, :skills do
     expect(config.excluded?(File.join(project_root, 'spec/rubyzen/models/x_spec.rb'))).to be(false)
   end
 
+  it 'matches the exclude patterns relative to a configuration file in a subfolder' do
+    write_project_file('config/skills.yml', { 'skills' => { 'rules' => '../spec/rubyzen', 'exclude' => './../spec/rubyzen/support/*.rb' } }.to_yaml)
+    config = described_class.load(file: 'config/skills.yml', start_dir: project_root)
+
+    expect(config.excluded?(File.join(project_root, 'spec/rubyzen/support/builder.rb'))).to be(true)
+  end
+
   it 'accepts a list of rules directories' do
     FileUtils.mkdir_p(File.join(project_root, 'test/rubyzen'))
     write_config('rules' => ['spec/rubyzen', 'test/rubyzen'])

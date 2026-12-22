@@ -147,6 +147,28 @@ RSpec.describe 'hooks/pre-commit.example', :skills do
     expect(committed_files).to eq([rule_file])
   end
 
+  it 'stops the commit when the configuration does not match SKILL_DIR' do
+    write_config('rules' => 'spec/rubyzen', 'name' => 'architecture')
+    git!('add', '.rubyzen.yml')
+
+    output, status = git('commit', '-q', '-m', 'rename')
+
+    expect(status).to eq(1)
+    expect(output).to include('Set SKILL_DIR to match the configuration')
+  end
+
+  it 'keeps hidden files in the skill folder out of the commit' do
+    write_project_file("#{skill_dir}/.notes", 'My notes.')
+    write_project_file("#{skill_dir}/.private/notes.md", 'More notes.')
+    write_rule(rule_file, description: 'Models have no after_save callbacks.')
+    git!('add', rule_file)
+    git!('commit', '-q', '-m', 'change')
+
+    expect(committed_files).to eq(%W[#{skill_dir}/references/models.md #{skill_dir}/references/models/no-callbacks.md #{rule_file}])
+    expect(read_project_file("#{skill_dir}/.notes")).to eq('My notes.')
+    expect(read_project_file("#{skill_dir}/.private/notes.md")).to eq('More notes.')
+  end
+
   it 'does not delete files that git does not track' do
     git!('rm', '-q', '-r', skill_dir)
     git!('commit', '-q', '-m', 'remove the skill')

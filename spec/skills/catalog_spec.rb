@@ -111,6 +111,15 @@ RSpec.describe Rubyzen::Skills::Catalog, :skills do
     expect(described_class.load(load_config).entries.map(&:id)).to eq(['model'])
   end
 
+  it 'matches the exclude patterns when the rules directory is a symbolic link' do
+    write_rule('shared/models/model_spec.rb', description: 'Model.')
+    write_project_file('shared/builder.rb', "Rubyzen::Rule.new(description: text)\n")
+    File.symlink('../shared', File.join(project_root, 'spec/linked'))
+    write_config('rules' => 'spec/linked', 'exclude' => 'spec/linked/builder.rb')
+
+    expect(described_class.load(load_config).entries.map { |entry| [entry.id, entry.category] }).to eq([%w[model models]])
+  end
+
   it 'ignores hidden files such as the ._x_spec.rb files of macOS' do
     write_rule('spec/rubyzen/models/model_spec.rb', description: 'Model.')
     write_project_file('spec/rubyzen/models/._model_spec.rb', "\x00\x05\x16\x07\xFF".b)

@@ -141,7 +141,8 @@ module Rubyzen
           return false unless File.symlink?(path) && File.exist?(path)
 
           target = File.realpath(path)
-          @config.rules_paths.any? { |rules_path| target == rules_path || target.start_with?("#{rules_path}/") }
+          @config.rules_paths.map { |rules_path| File.realpath(rules_path) }
+                 .any? { |rules_path| target == rules_path || target.start_with?("#{rules_path}/") }
         end
 
         # A link to a missing target (for example, outside a snapshot of the repository) would

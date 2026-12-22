@@ -1,3 +1,4 @@
+require 'pathname'
 require 'yaml'
 
 module Rubyzen
@@ -115,7 +116,7 @@ module Rubyzen
       # @param path [String] an absolute path of a rule file
       # @return [Boolean] true when the file matches a pattern of {#exclude}
       def excluded?(path)
-        relative = path.delete_prefix("#{root}/")
+        relative = Pathname(path).relative_path_from(Pathname(root)).to_s
         exclude.any? { |pattern| File.fnmatch?(pattern, relative, File::FNM_PATHNAME | File::FNM_EXTGLOB) }
       end
 
@@ -184,8 +185,8 @@ module Rubyzen
         end
 
         paths.each { |path| problem("the rules directory #{path} does not exist") unless File.directory?(path) }
-        paths = paths.map { |path| File.realpath(path) }.uniq
-        paths.combination(2).each do |one, other|
+        paths = paths.uniq { |path| File.realpath(path) }
+        paths.map { |path| File.realpath(path) }.combination(2).each do |one, other|
           inner, outer = [one, other].sort_by(&:length).reverse
           problem("the rules directories #{outer} and #{inner} overlap. Remove #{inner}.") if inner.start_with?("#{outer}/")
         end
@@ -198,7 +199,7 @@ module Rubyzen
           problem('`skills.exclude` must be a glob pattern or a list of glob patterns, such as `spec/rubyzen/support/**/*.rb`')
         end
 
-        patterns.map(&:strip).freeze
+        patterns.map { |pattern| Pathname(pattern.strip).cleanpath.to_s }.freeze
       end
 
       def validated_string(key, value)
