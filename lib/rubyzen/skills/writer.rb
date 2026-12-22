@@ -1,4 +1,5 @@
 require 'fileutils'
+require 'pathname'
 
 module Rubyzen
   module Skills
@@ -26,6 +27,7 @@ module Rubyzen
       # @raise [Rubyzen::Skills::Error] if the folder was not generated, or a file cannot be written
       def write(files)
         check_ownership
+        check_links(files)
         summary = Summary.new(written: [], unchanged: [], removed: [])
         files.each do |relative_path, content|
           path = path_of(relative_path)
@@ -77,6 +79,16 @@ module Rubyzen
 
         raise Error, "#{@skill_path} contains a skill that rubyzen-skills did not generate. " \
                      'Set another `skills.name` in .rubyzen.yml, or remove the folder.'
+      end
+
+      # A symbolic link in the skill folder, such as +references+, could point to another folder.
+      # The writer would then change files that do not belong to the skill.
+      def check_links(files)
+        folders = files.keys.flat_map { |file| Pathname(file).dirname.descend.map(&:to_s) }.uniq - ['.']
+        link = folders.find { |folder| File.symlink?(path_of(folder)) }
+        return unless link
+
+        raise Error, "#{path_of(link)} is a symbolic link. Remove it, so that rubyzen-skills changes only the skill folder."
       end
 
       def existing_files

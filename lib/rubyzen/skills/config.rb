@@ -102,7 +102,7 @@ module Rubyzen
         @rules_paths = validated_rules(settings['rules'])
         @exclude = validated_exclude(settings['exclude'])
         @output_path = canonical(validated_string('output', settings['output']) || File.join(root, DEFAULT_OUTPUT))
-        @name = validated_name(settings['name'] || DEFAULT_NAME)
+        @name = validated_name(settings['name'].nil? ? DEFAULT_NAME : settings['name'])
         @categories = validated_categories(settings['categories'])
         freeze
       end

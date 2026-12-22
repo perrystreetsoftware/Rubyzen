@@ -61,7 +61,7 @@ module Rubyzen
       # --- SKILL.md --------------------------------------------------------------------------
 
       def skill_file
-        lines = ['---', "name: #{@config.name}", "description: \"#{skill_description}\"", '---']
+        lines = ['---', "name: \"#{@config.name}\"", "description: \"#{skill_description}\"", '---']
         lines << '# Rubyzen architecture rules' << ''
         lines << "#{GENERATED_MARKER} from the Rubyzen lint rules. Do not edit these files. To generate them again, run `#{COMMAND}`. -->" << ''
         lines << 'This project enforces its architecture with [Rubyzen](https://github.com/perrystreetsoftware/Rubyzen) ' \
@@ -79,8 +79,10 @@ module Rubyzen
         description = +'Architecture rules that Rubyzen lint rules enforce (tests that fail CI)'
         description << " for these layers: #{layers.join(', ')}" if layers.any?
         description << '. Use this skill before you create or change Ruby code'
-        description << ' in one of these layers. Open the file of the layer, then the rule files that you need' if layers.any?
+        # Upfront rules apply to all Ruby code, so then an agent must read the skill for every layer.
+        description << ' in one of these layers' if layers.any? && @catalog.upfront.empty?
         description << '.'
+        description << ' Open the file of the layer, then the rule files that you need.' if layers.any?
         return description if description.length <= DESCRIPTION_MAX_LENGTH
 
         raise Error, "the skill description has #{description.length} characters. The limit is #{DESCRIPTION_MAX_LENGTH}. " \

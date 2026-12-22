@@ -62,6 +62,15 @@ RSpec.describe Rubyzen::Skills::Writer, :skills do
     expect { writer.write(files) }.to raise_error(Rubyzen::Skills::Error, /did not generate/)
   end
 
+  it 'does not write through a symbolic link in the skill folder' do
+    outside = write_project_file('outside/models.md', 'precious')
+    write_project_file('skills/rubyzen/SKILL.md', skill)
+    File.symlink(File.dirname(outside), File.join(skill_path, 'references'))
+
+    expect { writer.write(files) }.to raise_error(Rubyzen::Skills::Error, /references is a symbolic link/)
+    expect(File.read(outside)).to eq('precious')
+  end
+
   it 'writes into an empty folder' do
     FileUtils.mkdir_p(skill_path)
 

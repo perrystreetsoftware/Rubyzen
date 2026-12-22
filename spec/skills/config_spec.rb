@@ -73,7 +73,8 @@ RSpec.describe Rubyzen::Skills::Config, :skills do
     it('rejects a missing rules directory') { expect(error_for('rules' => 'nope')).to include('does not exist') }
     it('rejects an unknown key') { expect(error_for('rules' => 'spec/rubyzen', 'ouput' => 'x')).to include('unknown key skills.ouput') }
     it('rejects a skill name') { expect(error_for('rules' => 'spec/rubyzen', 'name' => 'Rubyzen Rules')).to include('skill name "Rubyzen Rules" is not valid') }
-    it('rejects a skill name that YAML reads as a boolean') { expect(error_for('rules' => 'spec/rubyzen', 'name' => true)).to include('skill name true is not valid') }
+    it('rejects the skill name true') { expect(error_for('rules' => 'spec/rubyzen', 'name' => true)).to include('skill name true is not valid') }
+    it('rejects the skill name false') { expect(error_for('rules' => 'spec/rubyzen', 'name' => false)).to include('skill name false is not valid') }
     it('rejects a long skill name') { expect(error_for('rules' => 'spec/rubyzen', 'name' => 'a' * 65)).to include('is not valid') }
 
     it 'rejects a category name' do

@@ -253,15 +253,14 @@ module Rubyzen
         statement.send_type? && statement.arguments.size == 1 && builder_receiver?(statement.receiver)
       end
 
-      # Rubyzen::Rule::Builder calls a block with exactly one parameter (+|rule|+, +_1+, +it+)
-      # with the builder, so section calls go to that parameter. It evaluates any other block on
-      # the builder (+instance_eval+), so section calls have no receiver or +self+, and a first
-      # parameter is the builder too.
+      # Rubyzen::Rule::Builder gives the builder to a block with a parameter (+|rule|+, +_1+, +it+),
+      # so section calls go to that parameter. It evaluates a block without a parameter on the
+      # builder (+instance_eval+), so section calls have no receiver or +self+.
       def builder_receiver?(receiver)
         parameter = block_parameter
-        return true if parameter && parameter_reference?(receiver, parameter)
+        return parameter_reference?(receiver, parameter) if parameter
 
-        !one_parameter? && (receiver.nil? || receiver.self_type?)
+        receiver.nil? || receiver.self_type?
       end
 
       def parameter_reference?(receiver, parameter)
@@ -271,16 +270,12 @@ module Rubyzen
           (parameter == :it && receiver.send_type? && receiver.receiver.nil? && receiver.method?(:it) && receiver.arguments.empty?)
       end
 
-      # Plain (+|rule|+) and optional (+|rule = nil|+) parameters. Splats, keywords and
-      # destructuring give the block another value than the builder, or no value at all.
+      # No parameter, or one plain parameter (+|rule|+). The builder handles other forms in ways
+      # that depend on the arity of the block, so they are not supported.
       def supported_parameters?
         return true unless node.type == :block
 
-        node.arguments.all? { |argument| argument.arg_type? || argument.optarg_type? }
-      end
-
-      def one_parameter?
-        %i[numblock itblock].include?(node.type) || (node.arguments.size == 1 && node.arguments.first.arg_type?)
+        node.arguments.empty? || (node.arguments.size == 1 && node.arguments.first.arg_type?)
       end
 
       def block_parameter

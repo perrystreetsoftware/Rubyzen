@@ -102,6 +102,15 @@ RSpec.describe Rubyzen::Skills::Catalog, :skills do
     expect(problems).to include('spec/rubyzen/jobs: the symbolic link points to ../../shared/missing, which does not exist')
   end
 
+  it 'ignores a symbolic link to a missing file when the link is excluded' do
+    write_rule('spec/rubyzen/models/model_spec.rb', description: 'Model.')
+    FileUtils.mkdir_p(File.join(project_root, 'spec/rubyzen/support'))
+    File.symlink('missing.rb', File.join(project_root, 'spec/rubyzen/support/helper.rb'))
+    write_config('rules' => 'spec/rubyzen', 'exclude' => 'spec/rubyzen/support/**/*.rb')
+
+    expect(described_class.load(load_config).entries.map(&:id)).to eq(['model'])
+  end
+
   it 'ignores hidden files such as the ._x_spec.rb files of macOS' do
     write_rule('spec/rubyzen/models/model_spec.rb', description: 'Model.')
     write_project_file('spec/rubyzen/models/._model_spec.rb', "\x00\x05\x16\x07\xFF".b)

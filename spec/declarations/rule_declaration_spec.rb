@@ -136,17 +136,12 @@ RSpec.describe Rubyzen::Declarations::RuleDeclaration do
       expect(rule_in("Rubyzen::Rule&.new(description: 'Short.')").description).to eq('Short.')
     end
 
-    it 'reads section calls on self and on the first parameter of a block that Ruby evaluates on the builder' do
+    it 'reads section calls on self' do
       expect(rule_in("Rubyzen::Rule.new { self.description 'Short.' }").description).to eq('Short.')
-      expect(rule_in("Rubyzen::Rule.new { |r, _| r.description 'Short.'; fix_hint 'Fix.' }").fix_hint).to eq('Fix.')
     end
 
     it 'reads parenthesized and unary plus literals' do
       expect(rule_in("Rubyzen::Rule.new(description: ('Short.'), fix_hint: +'Fix.')").fix_hint).to eq('Fix.')
-    end
-
-    it 'reads an optional block parameter, which Ruby sets to the builder' do
-      expect(rule_in("Rubyzen::Rule.new { |r = nil| r.description 'Short.' }").description).to eq('Short.')
     end
 
     it 'accepts nil keywords next to a block, as Rubyzen::Rule does' do
@@ -200,8 +195,8 @@ RSpec.describe Rubyzen::Declarations::RuleDeclaration do
       expect(problems_of(%q{Rubyzen::Rule.new(description: "bad \xff byte")})).to contain_exactly(/must be a literal/)
     end
 
-    ['|(r)|', '|*r|', '|**r|', '|&r|', '|k:|'].each do |parameters|
-      it "reports the block parameters #{parameters}, which do not give the builder" do
+    ['|(r)|', '|*r|', '|**r|', '|&r|', '|k:|', '|r = nil|', '|r, extra|', '|r, extra = nil|'].each do |parameters|
+      it "reports the block parameters #{parameters}" do
         expect(problems_of("Rubyzen::Rule.new { #{parameters} r.description 'Short.' }"))
           .to contain_exactly(/no parameter or one plain parameter/)
       end

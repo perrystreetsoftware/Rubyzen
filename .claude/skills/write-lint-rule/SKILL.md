@@ -335,7 +335,7 @@ Rubyzen generates a skill from the lint rules, so that agents can read the rules
 |---|---|---|---|
 | `category` | The category of the rule in the skill | The folder of the file: `spec/rubyzen/controllers/…` → `controllers` | The file is not in the correct folder for its layer |
 | `id` | The file name of the rule in the skill | The name of the file: `no_ifs_lint_spec.rb` → `no-ifs` | Two rules get the same id, for example because one file has two rules |
-| `disclosure` | Who sees the rule, and when | `:progressive`: agents see the rule when they open its category | `:upfront`: the rule applies to almost all code, so agents must see it each time they open the skill. `:deferred`: agents need the rule only when it fails, so it is not in the skill |
+| `disclosure` | When agents read the rule | `:progressive`: only when they work on related code | `:upfront`: the rule applies everywhere, so agents must read it for every task that changes Ruby code. `:deferred`: agents rarely break the rule, so they see it only if the test fails |
 
 ```ruby
 Rubyzen::Rule.new do

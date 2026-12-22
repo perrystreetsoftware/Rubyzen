@@ -106,7 +106,7 @@ module Rubyzen
         # Every Ruby file below the directory, also in symbolically linked folders (which
         # +Dir.glob('**')+ does not enter), except the excluded files.
         def rule_files(rules_path)
-          ruby_files(rules_path, {}).reject { |file| @config.excluded?(file) }.sort
+          ruby_files(rules_path, {}).sort
         end
 
         def ruby_files(directory, visited)
@@ -119,7 +119,7 @@ module Rubyzen
           names = Dir.children(directory, encoding: Encoding::UTF_8).reject { |name| name.start_with?('.') }.sort
           names.flat_map do |name|
             path = File.join(directory, name)
-            if link_into_rules?(path)
+            if @config.excluded?(path) || link_into_rules?(path)
               []
             elsif File.directory?(path)
               ruby_files(path, visited)

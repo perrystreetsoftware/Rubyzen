@@ -38,7 +38,7 @@ RSpec.describe Rubyzen::Skills::Renderer, :skills do
 
     expect(skill).to start_with(<<~MARKDOWN)
       ---
-      name: rubyzen
+      name: "rubyzen"
       description: "Architecture rules that Rubyzen lint rules enforce (tests that fail CI) for these layers: controllers. Use this skill before you create or change Ruby code in one of these layers. Open the file of the layer, then the rule files that you need."
       ---
       # Rubyzen architecture rules
@@ -99,6 +99,13 @@ RSpec.describe Rubyzen::Skills::Renderer, :skills do
     expect(File.file?(File.expand_path(link, rule_directory))).to be(true)
   end
 
+  it 'quotes the name, so that YAML does not read it as another type' do
+    config = load_config(rules: ['spec/rubyzen'], name: 'no')
+    skill = described_class.new(Rubyzen::Skills::Catalog.load(config), config).files['SKILL.md']
+
+    expect(YAML.safe_load(skill.split('---')[1])['name']).to eq('no')
+  end
+
   it 'escapes brackets and backslashes in link text, but not in code spans' do
     write_rule('spec/rubyzen/controllers/index_spec.rb', description: 'Use `params[:id]`, not [x] or a \\')
 
@@ -126,6 +133,7 @@ RSpec.describe Rubyzen::Skills::Renderer, :skills do
 
     expect(skill.lines[2]).to start_with('description: ')
     expect(skill.lines[2]).not_to include('Freeze constants', 'Everywhere')
+    expect(skill.lines[2]).to include('Use this skill before you create or change Ruby code. Open the file')
     expect(skill).to include("## Always\n\n### Freeze constants\n")
     expect(skill).to include("### Everywhere.\n\nFull rule: [everywhere](references/everywhere.md)")
     expect(skill).to include("### Freeze constants\n\n**How to fix:** Call `.freeze`.\n\nFull rule: [always](references/core/always.md)")
