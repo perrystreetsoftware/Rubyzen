@@ -7,6 +7,9 @@
 - **`ParameterDeclaration#keyword_rest?`** — true for a `**` / `**opts` method parameter.
 - **`ParametersCollection#keyword_rest`** — keeps only keyword rest parameters
   (e.g. `services.all_methods.parameters.keyword_rest`).
+- **`#statements`** on `BlockDeclaration` — the top-level statements of the block body as an
+  `ExpressionsCollection` (each statement's `#source_code` is available). Bridged on
+  `BlocksCollection`.
 
 ### Changed
 
@@ -22,9 +25,6 @@
   e.g. `[:i, :x]`) and `#name` (the full literal source).
 - **`#regexps`** on `FileDeclaration` and `ClassDeclaration`, returning a `RegexpsCollection`.
   Bridged on `FileCollection` and `ClassesCollection`.
-- **`#statements`** on `BlockDeclaration` — the top-level statements of the block body as an
-  `ExpressionsCollection` (each statement's `#source_code` is available). Bridged on
-  `BlocksCollection`.
 
 All additions are backward-compatible; no existing API changed.
 
