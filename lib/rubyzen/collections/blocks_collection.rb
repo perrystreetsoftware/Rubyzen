@@ -37,6 +37,13 @@ module Rubyzen
         returns.expressions
       end
 
+      # Returns all top-level body statements across every block.
+      #
+      # @return [ExpressionsCollection]
+      def statements
+        ExpressionsCollection.new(flat_map(&:statements))
+      end
+
       # Returns all local-variable assignments across every block.
       #
       # @return [AssignmentsCollection]

@@ -29,6 +29,14 @@ RSpec.describe Rubyzen::Collections::BlocksCollection do
     end
   end
 
+  describe '#statements' do
+    it 'returns the statements across blocks' do
+      statements = blocks.statements
+      expect(statements).to be_a(Rubyzen::Collections::ExpressionsCollection)
+      expect(statements.map(&:source_code)).to eq(['i.save', 'u.name'])
+    end
+  end
+
   describe '#returns' do
     it 'returns all return points across blocks' do
       returns = blocks.returns

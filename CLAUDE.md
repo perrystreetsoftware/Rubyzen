@@ -63,7 +63,8 @@ Project
         │     ├── .call_sites → CallSiteCollection
         │     ├── .returns → ReturnsCollection
         │     │     └── .expressions → ExpressionsCollection (also via .return_expressions)
-        │     └── .assignments → AssignmentsCollection
+        │     ├── .assignments → AssignmentsCollection
+        │     └── .statements → ExpressionsCollection
         ├── .constants → ConstantsCollection
         ├── .regexps → RegexpsCollection
         └── .requires → RequiresCollection
@@ -242,8 +243,8 @@ Each declaration wraps an AST node and exposes domain-specific methods:
 | `ExpressionDeclaration` | `name`, `constant?`, `local_variable?`, `method_call?`, `constructor?`, `hash_literal?`, `symbol?`, `string?`, `constant_name`, `method_name` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `AssignmentDeclaration` | `name`, `value` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `ReturnDeclaration` | `explicit?`, `implicit?`, `expression` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
-| `BlockDeclaration` | `name`, `method_name`, `returns`, `return_expressions`, `assignments` | FilePathProvider, LineNumberProvider, ClassNameProvider, LinesOfCodeProvider, SourceCodeProvider, CallSiteProvider, RescuesProvider, RaisesProvider, ReturnsProvider, AssignmentsProvider |
-| `ParameterDeclaration` | `name`, `default_value` | FilePathProvider, LineNumberProvider, ClassNameProvider |
+| `BlockDeclaration` | `name`, `method_name`, `returns`, `return_expressions`, `assignments`, `statements` | FilePathProvider, LineNumberProvider, ClassNameProvider, LinesOfCodeProvider, SourceCodeProvider, CallSiteProvider, RescuesProvider, RaisesProvider, ReturnsProvider, AssignmentsProvider, StatementsProvider |
+| `ParameterDeclaration` | `name`, `default_value`, `keyword_rest?` | FilePathProvider, LineNumberProvider, ClassNameProvider |
 | `ConstantDeclaration` | `name`, `value`, `assignment?`, `reference?`, `top_level?` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `RegexpDeclaration` | `name`, `pattern`, `options` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `AttributeDeclaration` | `name`, `symbols`, `reader?`, `writer?`, `accessor?` | FilePathProvider, ClassNameProvider, LineNumberProvider, VisibilityProvider |

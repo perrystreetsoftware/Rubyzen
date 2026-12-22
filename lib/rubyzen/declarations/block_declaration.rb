@@ -18,6 +18,7 @@ module Rubyzen
       include Rubyzen::Providers::SourceCodeProvider
       include Rubyzen::Providers::CallSiteProvider
       include Rubyzen::Providers::ReturnsProvider
+      include Rubyzen::Providers::StatementsProvider
       include Rubyzen::Providers::AssignmentsProvider
 
       # @return [RuboCop::AST::Node]

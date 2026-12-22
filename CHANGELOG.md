@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.1]
+
+### Added
+
+- **`ParameterDeclaration#keyword_rest?`** — true for a `**` / `**opts` method parameter.
+- **`ParametersCollection#keyword_rest`** — keeps only keyword rest parameters
+  (e.g. `services.all_methods.parameters.keyword_rest`).
+- **`#statements`** on `BlockDeclaration` — the top-level statements of the block body as an
+  `ExpressionsCollection` (each statement's `#source_code` is available). Bridged on
+  `BlocksCollection`.
+
+### Changed
+
+- `ParameterDeclaration#name` returns `:**` for an anonymous `**` parameter (previously `nil`),
+  so violation output is readable. Named parameters are unchanged.
+
 ## [0.5.0]
 
 ### Added

@@ -14,6 +14,45 @@ RSpec.describe Rubyzen::Declarations::ParameterDeclaration do
     end
   end
 
+  describe '#keyword_rest?' do
+    def parameters_of(signature)
+      file = parse_ruby(<<~RUBY)
+        class Foo
+          def bar(#{signature}); end
+          def baz; end
+        end
+      RUBY
+      file.classes.first.instance_methods.first.parameters
+    end
+
+    it 'is true for a named ** parameter' do
+      expect(parameters_of('a, **opts').map(&:keyword_rest?)).to eq([false, true])
+    end
+
+    it 'is true for an anonymous ** parameter' do
+      expect(parameters_of('**').map(&:keyword_rest?)).to eq([true])
+    end
+
+    it 'is false for other parameter kinds' do
+      params = parameters_of('a, b = 1, *args, c:, d: 1, &blk')
+      expect(params.map(&:keyword_rest?)).to all(be(false))
+    end
+  end
+
+  describe '#name for an anonymous keyword rest parameter' do
+    it 'returns :**' do
+      file = parse_ruby(<<~RUBY)
+        class Foo
+          def bar(**); end
+          def baz; end
+        end
+      RUBY
+
+      param = file.classes.first.instance_methods.first.parameters.first
+      expect(param.name).to eq(:**)
+    end
+  end
+
   describe '#default_value' do
     it 'returns the default value when present' do
       file = parse_ruby(<<~RUBY)
