@@ -131,4 +131,71 @@ RSpec.describe Rubyzen::Rule do
       expect(full_rule.to_s).to eq(full_rule.message)
     end
   end
+
+  describe 'skill metadata' do
+    it 'defaults to no id, no category and the progressive disclosure' do
+      rule = described_class.new(description: 'Short rule.')
+
+      expect(rule.id).to be_nil
+      expect(rule.category).to be_nil
+      expect(rule.disclosure).to eq(:progressive)
+    end
+
+    it 'accepts the metadata as keywords' do
+      rule = described_class.new(description: 'Short rule.', id: 'short-rule', category: :failure_codes, disclosure: 'upfront')
+
+      expect(rule.id).to eq('short-rule')
+      expect(rule.category).to eq('failure_codes')
+      expect(rule.disclosure).to eq(:upfront)
+    end
+
+    it 'accepts the metadata in the block DSL' do
+      rule = described_class.new do
+        id 'short-rule'
+        category :controllers
+        disclosure :deferred
+        description 'Short rule.'
+      end
+
+      expect([rule.id, rule.category, rule.disclosure]).to eq(['short-rule', 'controllers', :deferred])
+    end
+
+    it 'treats metadata alone as keywords for the both-forms check' do
+      expect {
+        described_class.new(category: :controllers) { description 'Short rule.' }
+      }.to raise_error(ArgumentError, /not both/)
+    end
+
+    it 'does not change the failure message' do
+      rule = described_class.new(description: 'Short rule.', id: 'short-rule', category: :controllers)
+
+      expect(rule.message).to eq('RULE: Short rule.')
+    end
+
+    ['Short Rule', 'short_rule', 'short--rule', '-short', 'short-'].each do |id|
+      it "rejects the id #{id.inspect}" do
+        expect { described_class.new(description: 'Short rule.', id:) }.to raise_error(ArgumentError, /id "#{id}" is not valid/)
+      end
+    end
+
+    ['Controllers', 'view model', 'failure__codes', '_private'].each do |category|
+      it "rejects the category #{category.inspect}" do
+        expect {
+          described_class.new(description: 'Short rule.', category:)
+        }.to raise_error(ArgumentError, /category "#{category}" is not valid/)
+      end
+    end
+
+    it 'treats a blank disclosure as the default, like a blank id or category' do
+      rule = described_class.new(description: 'Short rule.', disclosure: ' ', id: '', category: '')
+
+      expect([rule.disclosure, rule.id, rule.category]).to eq([:progressive, nil, nil])
+    end
+
+    it 'rejects an unknown disclosure' do
+      expect {
+        described_class.new(description: 'Short rule.', disclosure: :always)
+      }.to raise_error(ArgumentError, /disclosure :always is not valid: use one of :upfront, :progressive, :deferred/)
+    end
+  end
 end

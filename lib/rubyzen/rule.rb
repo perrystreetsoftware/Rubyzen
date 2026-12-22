@@ -9,6 +9,10 @@ module Rubyzen
   # Define the sections in a block (see {Builder}) or pass them as keywords. Only +description+
   # is required; the other sections are omitted from the message when +nil+.
   #
+  # The +id+, +category+ and +disclosure+ values do not change how the rule is enforced. They
+  # tell +rubyzen-skills+ where to show the rule in the agent skill that it generates from the
+  # lint rules (see {Rubyzen::Skills}).
+  #
   # @example Defining a rule with the block DSL and attaching it to an RSpec matcher
   #   let(:rule) do
   #     Rubyzen::Rule.new do
@@ -36,6 +40,35 @@ module Rubyzen
   #   assert_zen_empty(controllers.all_methods.if_statements, rule: RULE)
   #
   class Rule
+    # When agents must learn a rule. The value changes only the generated skill, not the enforcement.
+    #
+    # * +:upfront+ — the rule applies to almost every task. The skill shows it on its first page.
+    # * +:progressive+ — the rule applies to one layer. The skill lists it in the file of that
+    #   layer. This is the default.
+    # * +:deferred+ — the skill does not show the rule. The test failure explains the fix.
+    DISCLOSURES = %i[upfront progressive deferred].freeze
+
+    # The disclosure of a rule that does not set one.
+    DEFAULT_DISCLOSURE = :progressive
+
+    # Lowercase letters and digits in words, separated by single hyphens: +no-if-in-controllers+.
+    ID_FORMAT = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
+
+    # Lowercase letters and digits in words, separated by single hyphens or underscores:
+    # +controllers+, +failure_codes+.
+    CATEGORY_FORMAT = /\A[a-z0-9]+(?:[-_][a-z0-9]+)*\z/
+
+    # @return [String, nil] the stable identifier of the rule, e.g. +"no-if-in-controllers"+.
+    #   When +nil+, +rubyzen-skills+ derives it from the name of the file that defines the rule.
+    attr_reader :id
+
+    # @return [String, nil] the layer of the rule, e.g. +"controllers"+. When +nil+,
+    #   +rubyzen-skills+ uses the folder of the rule file below the rules directory.
+    attr_reader :category
+
+    # @return [Symbol] when agents must learn the rule: one of {DISCLOSURES}
+    attr_reader :disclosure
+
     # @return [String] one-line statement of what the rule requires
     attr_reader :description
 
@@ -56,11 +89,16 @@ module Rubyzen
     # @param fix_hint [String, nil] how to fix a violation
     # @param bad_example [String, nil] a snippet that violates the rule
     # @param good_example [String, nil] a snippet that satisfies the rule
+    # @param id [String, nil] the stable identifier of the rule (see {#id})
+    # @param category [String, Symbol, nil] the layer of the rule (see {#category})
+    # @param disclosure [Symbol, String, nil] when agents must learn the rule: one of {DISCLOSURES}
     # @yield the block DSL, evaluated by a {Builder}; use it instead of the keywords
     # @yieldparam builder [Builder] passed when the block declares a parameter
-    # @raise [ArgumentError] if +description+ is blank, or if both keywords and a block are given
-    def initialize(description: nil, rationale: nil, fix_hint: nil, bad_example: nil, good_example: nil, &definition)
-      sections = { description:, rationale:, fix_hint:, bad_example:, good_example: }
+    # @raise [ArgumentError] if +description+ is blank, if both keywords and a block are given,
+    #   or if +id+, +category+ or +disclosure+ has an incorrect format
+    def initialize(description: nil, rationale: nil, fix_hint: nil, bad_example: nil, good_example: nil,
+                   id: nil, category: nil, disclosure: nil, &definition)
+      sections = { description:, rationale:, fix_hint:, bad_example:, good_example:, id:, category:, disclosure: }
       if definition
         raise ArgumentError, 'Rubyzen::Rule takes its sections as keywords or in a block, not both' if sections.values.any?
 
@@ -74,6 +112,9 @@ module Rubyzen
       @fix_hint = normalize_text(sections[:fix_hint])
       @bad_example = normalize_code(sections[:bad_example])
       @good_example = normalize_code(sections[:good_example])
+      @id = validated(:id, normalize_text(sections[:id]), ID_FORMAT)
+      @category = validated(:category, normalize_text(sections[:category]), CATEGORY_FORMAT)
+      @disclosure = validated_disclosure(sections[:disclosure])
       freeze
     end
 
@@ -97,6 +138,24 @@ module Rubyzen
     alias to_s message
 
     private
+
+    def validated(section, value, format)
+      return value if value.nil? || value.match?(format)
+
+      raise ArgumentError, "Rubyzen::Rule #{section} #{value.inspect} is not valid: " \
+                           'use lowercase letters and digits, and separate words with single hyphens' \
+                           "#{section == :category ? ' or underscores' : ''}"
+    end
+
+    def validated_disclosure(value)
+      return DEFAULT_DISCLOSURE if value.nil? || value.to_s.strip.empty?
+
+      disclosure = value.to_s.strip.to_sym
+      return disclosure if DISCLOSURES.include?(disclosure)
+
+      raise ArgumentError, "Rubyzen::Rule disclosure #{value.inspect} is not valid: " \
+                           "use one of #{DISCLOSURES.map(&:inspect).join(', ')}"
+    end
 
     def normalize_text(value)
       text = value.to_s.strip
@@ -165,6 +224,24 @@ module Rubyzen
       # @return [void]
       def good_example(code)
         @sections[:good_example] = code
+      end
+
+      # @param value [String] the stable identifier of the rule, e.g. +'no-if-in-controllers'+
+      # @return [void]
+      def id(value)
+        @sections[:id] = value
+      end
+
+      # @param value [String, Symbol] the layer of the rule, e.g. +:controllers+
+      # @return [void]
+      def category(value)
+        @sections[:category] = value
+      end
+
+      # @param value [Symbol] when agents must learn the rule: +:upfront+, +:progressive+ or +:deferred+
+      # @return [void]
+      def disclosure(value)
+        @sections[:disclosure] = value
       end
     end
   end

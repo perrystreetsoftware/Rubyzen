@@ -26,6 +26,12 @@ loader.ignore("#{__dir__}/matchers")
 loader.ignore("#{__dir__}/assertions")
 loader.ignore("#{__dir__}/expectation_helpers.rb")
 loader.ignore("#{__dir__}/rspec.rb")
+# version.rb defines Rubyzen::VERSION, not the Rubyzen::Version that Zeitwerk expects.
+loader.ignore("#{__dir__}/version.rb")
+# Define the root namespace before the setup, so that Zeitwerk puts the autoloads of lib/rubyzen/
+# on it. Under Bundler, the gemspec defines Rubyzen (it loads version.rb). Without Bundler, for
+# example `rubyzen-skills` from `gem install`, nothing else defines it.
+require_relative 'version'
 loader.setup
 
 # Rubyzen is a Ruby architectural linter that lets you write lint rules as unit tests.

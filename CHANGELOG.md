@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.6.0]
+
+### Added
+
+- **`rubyzen-skills`**: a command that generates the files of an agent skill (agentskills.io format)
+  from the `Rubyzen::Rule` definitions of the lint rules.
+  - The skill has a `SKILL.md` file, one file for each layer, and one file for each rule.
+  - The command reads the rule files without running them. It needs about 0.5 s for 80 rule files.
+  - It reads RSpec and Minitest rule files in the same way.
+  - Configure it in `.rubyzen.yml` with the `skills` keys `rules`, `exclude`, `output`, `name` and `categories`.
+  - `--check` changes nothing. It exits with 1 when the skill files are out of date. Use it in CI.
+  - `hooks/pre-commit.example` generates the skill files when a commit changes a rule.
+  - Agents can use `skills/setup-rubyzen-skill` to set all this up in a project.
+  - The Ruby API is `Rubyzen::Skills` (`Config`, `Catalog`, `Renderer`, `Writer`, `Generator`).
+- **`Rubyzen::Rule#id`, `#category`, `#disclosure`**: optional sections that tell `rubyzen-skills`
+  where to show a rule. `disclosure` is `:upfront`, `:progressive` (default) or `:deferred`.
+  The sections do not change the failure message. Incorrect values raise `ArgumentError`.
+- **`RuleDeclaration`**: a `Rubyzen::Rule.new` call in the source, read without running it.
+  - It has `#id`, `#category`, `#disclosure`, the five text sections and `#to_rule`.
+  - `#problems` tells why a definition is not literal.
+  - `FileDeclaration#rules` returns a `RulesCollection`.
+
+### Fixed
+
+- `require 'rubyzen'` now works without Bundler, for example from an installed gem.
+  Before, `Rubyzen::Project` and `Rubyzen::VERSION` were not defined in that case.
+
+All additions are backward-compatible. A project that uses `rubyzen-skills` must give a literal value
+(a string, a heredoc without interpolation, or a symbol) to every section of its rules.
+
 ## [0.5.1]
 
 ### Added
