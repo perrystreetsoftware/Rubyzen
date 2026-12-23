@@ -96,6 +96,43 @@ RSpec.describe 'hooks/pre-commit.example', :skills do
     expect(output).to include('must be a literal').and include('rubyzen-skills failed')
   end
 
+  it 'stops the commit when a rules directory has an absolute symbolic link, which points out of the snapshot' do
+    write_rule('shared/jobs/no_sleep_lint_spec.rb', description: 'Jobs do not sleep.')
+    File.symlink(File.join(project_root, 'shared/jobs'), File.join(project_root, 'spec/rubyzen/jobs'))
+    git!('add', 'shared', 'spec')
+
+    output, status = git('commit', '-q', '-m', 'link')
+
+    expect(status).to eq(1)
+    expect(output).to include('spec/rubyzen/jobs is an absolute symbolic link')
+    expect(git!('diff', '--cached', '--name-only', '--', skill_dir)).to be_empty
+  end
+
+  it 'follows a relative symbolic link inside the rules directory' do
+    write_rule('spec/rubyzen/shared/no_sleep_lint_spec.rb', description: 'Jobs do not sleep.')
+    File.symlink('shared', File.join(project_root, 'spec/rubyzen/jobs'))
+    git!('add', 'spec')
+    git!('commit', '-q', '-m', 'link')
+
+    expect(committed_files).to include("#{skill_dir}/references/shared/no-sleep.md")
+  end
+
+  it 'stops the commit when it cannot copy every staged file, so that no page is lost' do
+    write_rule('spec/rubyzen/models/no_scopes_lint_spec.rb', description: 'Models have no scopes.')
+    git!('add', 'spec')
+    git!('commit', '-q', '-m', 'add')
+    blob = git!('rev-parse', 'HEAD:spec/rubyzen/models/no_scopes_lint_spec.rb').strip
+    FileUtils.rm_f(File.join(project_root, '.git/objects', blob[0, 2], blob[2..]))
+    write_rule(rule_file, description: 'Models have no after_save callbacks.')
+    git!('add', rule_file)
+
+    output, status = git('commit', '-q', '-m', 'change')
+
+    expect(status).to eq(1)
+    expect(output).to include('cannot copy the staged rule files')
+    expect(project_files(skill_dir)).to include('references/models/no-scopes.md')
+  end
+
   it 'stops a commit with paths, which uses a temporary index' do
     write_rule(rule_file, description: 'Models have no after_save callbacks.')
 

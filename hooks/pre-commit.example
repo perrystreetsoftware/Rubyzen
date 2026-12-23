@@ -15,7 +15,7 @@
 # If git ignores the skill folder, the hook generates the skill files but does not add them to the commit.
 #
 # The hook copies the staged files to a temporary folder. A symbolic link in a rules directory must
-# point to a folder inside the copied directories, or rubyzen-skills stops with an error.
+# be relative and point to a folder inside the copied directories, or the commit stops with an error.
 #
 # To install the hook:
 #   1. Copy this file to .git/hooks/pre-commit, or to the folder of `git config core.hooksPath`.
@@ -59,7 +59,17 @@ fi
 
 SNAPSHOT=$(mktemp -d "${TMPDIR:-/tmp}/rubyzen-skills.XXXXXX") || exit 1
 trap 'rm -rf "$SNAPSHOT"' EXIT
-git ls-files -z -- "$RUBYZEN_CONFIG" "${RULES_DIRS[@]}" | git checkout-index -z --stdin --prefix="$SNAPSHOT/"
+# Without every file, the generator would remove the pages of the rules that are missing.
+if ! (set -o pipefail; git ls-files -z -- "$RUBYZEN_CONFIG" "${RULES_DIRS[@]}" | git checkout-index -z --stdin --prefix="$SNAPSHOT/"); then
+  echo "pre-commit: cannot copy the staged rule files. Fix the error above and commit again." >&2
+  exit 1
+fi
+# An absolute link in the snapshot points to the working tree, which can have changes that are not staged.
+absolute_link=$(find "$SNAPSHOT" -type l -exec sh -c 'case "$(readlink "$1")" in /*) echo "$1" ;; esac' _ {} \; | head -n 1)
+if [ -n "$absolute_link" ]; then
+  echo "pre-commit: ${absolute_link#"$SNAPSHOT/"} is an absolute symbolic link. Use a relative link inside the rules directories." >&2
+  exit 1
+fi
 
 # Run bundler from the repository root, so that rbenv and asdf use the Ruby version of the project.
 if ! BUNDLE_GEMFILE="$ROOT/$GEMFILE" bundle exec rubyzen-skills --quiet --config "$SNAPSHOT/$RUBYZEN_CONFIG"; then
