@@ -20,7 +20,7 @@
 - **`RuleDeclaration`**: a `Rubyzen::Rule.new` call in the source, read without running it.
   - It has `#id`, `#category`, `#disclosure`, the five text sections and `#to_rule`.
   - `#problems` tells why a definition is not literal.
-  - `FileDeclaration#rules` returns a `RulesCollection`.
+  - `FileDeclaration#rules` and `FileCollection#rules` return a `RulesCollection`.
 
 ### Fixed
 

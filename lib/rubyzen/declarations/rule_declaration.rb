@@ -4,7 +4,8 @@ module Rubyzen
     # explanation, read without running the lint rule.
     #
     # The definition is read only when every section is a literal: a String (also a heredoc
-    # without interpolation) or a Symbol. Any other value (a variable, a method call, an
+    # without interpolation) or a Symbol. A number, +true+ and +false+ are also read, and become
+    # text as in {Rubyzen::Rule#initialize}. Any other value (a variable, a method call, an
     # interpolated String) cannot be known before the lint rule runs. Such a definition has
     # {#problems} and no sections. +rubyzen-skills+ reads rules this way to generate an agent skill,
     # and a lint rule about lint rules can use the same API.

@@ -134,6 +134,45 @@ RSpec.describe Rubyzen::Skills::Catalog, :skills do
     expect(catalog.upfront.map(&:category)).to eq([nil])
   end
 
+  describe '#warnings' do
+    def warnings_for(source)
+      write_project_file('spec/rubyzen/models/x_spec.rb', source)
+      catalog.warnings
+    end
+
+    it 'reports a rule that the code creates through an alias' do
+      expect(warnings_for("R = Rubyzen::Rule\nR.new(description: 'X.')\n")).to contain_exactly(
+        'spec/rubyzen/models/x_spec.rb:1: the skill does not include rules that `R = Rubyzen::Rule` creates. ' \
+        'Call `Rubyzen::Rule.new` with its full name.'
+      )
+    end
+
+    it 'reports Rule.new without its namespace' do
+      expect(warnings_for("module Rubyzen\n  Rule.new(description: 'X.')\nend\n"))
+        .to contain_exactly(start_with('spec/rubyzen/models/x_spec.rb:2: the skill does not include rules that `Rule.new` creates.'))
+    end
+
+    it 'reports a subclass and a method that returns the class' do
+      expect(warnings_for("class LayerRule < Rubyzen::Rule\nend\ndef rule_class = ::Rubyzen::Rule\n"))
+        .to contain_exactly(include('x_spec.rb:1:'), include('x_spec.rb:3:'))
+    end
+
+    it 'reports an alias also when the file has a rule that the catalog reads' do
+      expect(warnings_for("Rubyzen::Rule.new(description: 'Y.')\nR = Rubyzen::Rule\n")).to contain_exactly(include('x_spec.rb:2:'))
+      expect(catalog.entries.map(&:id)).to eq(['x'])
+    end
+
+    it 'does not report full names, type checks, nested constants and other classes' do
+      expect(warnings_for(<<~RUBY)).to be_empty
+        ::Rubyzen::Rule.new(description: 'X.')
+        rule.is_a?(Rubyzen::Rule)
+        Rubyzen::Rule::DISCLOSURES
+        Billing::Rule.new(amount: 1)
+        Rule.all
+      RUBY
+    end
+  end
+
   describe 'problems' do
     it 'reports every definition that is not literal, with its location' do
       write_project_file('spec/rubyzen/models/a_spec.rb', "Rubyzen::Rule.new(description: text)\n")

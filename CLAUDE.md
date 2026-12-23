@@ -67,7 +67,8 @@ Project
         │     └── .statements → ExpressionsCollection
         ├── .constants → ConstantsCollection
         ├── .regexps → RegexpsCollection
-        └── .requires → RequiresCollection
+        ├── .requires → RequiresCollection
+        └── .rules → RulesCollection
 ```
 
 Every arrow is a method that returns a typed collection. Collections support chaining via filtering methods.
@@ -332,6 +333,7 @@ Skills::Generator runs the three steps. Skills::CommandLine parses the options.
 ```
 
 - A `RuleDeclaration` reads only literal sections (strings, heredocs without interpolation, symbols, numbers, booleans). Anything else is a `#problem`, and the generator stops with every problem and its location. `skills.exclude` skips files (e.g. helpers that build rules dynamically).
+- Only calls of `Rubyzen::Rule.new` by its full name are read. `Catalog#warnings` lists the places that create a rule through another name (`Rule.new`, `R = Rubyzen::Rule`).
 - `Rubyzen::Rule` has three skill-only sections: `id` (default: derived from the file name), `category` (default: the first folder below the rules directory) and `disclosure` (`:upfront`, `:progressive` (default), `:deferred`).
 - `SKILL.md` shows upfront rules in its body. Its description lists only the categories.
 - The generator owns the skill folder. It refuses to write into a folder whose `SKILL.md` lacks `Renderer::GENERATED_MARKER`.

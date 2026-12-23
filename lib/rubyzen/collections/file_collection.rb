@@ -61,6 +61,14 @@ module Rubyzen
         RegexpsCollection.new(all_regexps)
       end
 
+      # Returns all +Rubyzen::Rule.new+ definitions across every file.
+      #
+      # @return [RulesCollection]
+      def rules
+        all_rules = flat_map(&:rules)
+        RulesCollection.new(all_rules)
+      end
+
       # Returns all require/require_relative/load statements across every file.
       #
       # @return [RequiresCollection]

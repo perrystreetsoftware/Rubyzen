@@ -35,7 +35,7 @@ module Rubyzen
       def generate
         catalog, renderer = render
         summary = Writer.new(config.skill_path).write(renderer.files)
-        Result.new(catalog:, files: renderer.files, warnings: renderer.warnings, summary:)
+        Result.new(catalog:, files: renderer.files, warnings: catalog.warnings + renderer.warnings, summary:)
       end
 
       # Compares the skill on disk with the rules and changes nothing.
@@ -45,7 +45,7 @@ module Rubyzen
       def check
         catalog, renderer = render
         changes = Writer.new(config.skill_path).changes(renderer.files)
-        Result.new(catalog:, files: renderer.files, warnings: renderer.warnings, changes:)
+        Result.new(catalog:, files: renderer.files, warnings: catalog.warnings + renderer.warnings, changes:)
       end
 
       private

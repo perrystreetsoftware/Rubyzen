@@ -12,6 +12,8 @@
 # Add a CI step that runs `bundle exec rubyzen-skills --check`. That step finds the commits that
 # did not generate the skill files.
 #
+# If git ignores the skill folder, the hook generates the skill files but does not add them to the commit.
+#
 # The hook copies the staged files to a temporary folder. A symbolic link in a rules directory must
 # point to a folder inside the copied directories, or rubyzen-skills stops with an error.
 #
@@ -22,7 +24,7 @@
 
 RUBYZEN_CONFIG=".rubyzen.yml"         # the configuration file
 RULES_DIRS=("spec/rubyzen")           # every directory of `skills.rules`
-SKILL_DIR=".agents/skills/rubyzen"    # `skills.output` and `skills.name`, inside the repository
+SKILL_DIR=".agents/skills/rubyzen"    # `skills.output` (a relative path) and `skills.name`, inside the repository
 GEMFILE="Gemfile"                     # the Gemfile that contains rubyzen-lint
 
 ROOT=$(git rev-parse --show-toplevel) || exit 1
@@ -74,8 +76,12 @@ fi
 mkdir -p "$SKILL_DIR"
 (cd "$SKILL_DIR" && find . ! -type d ! -path '*/.*' -exec rm -f {} +)
 cp -R "$SNAPSHOT/$SKILL_DIR/." "$SKILL_DIR/"
-(cd "$SNAPSHOT" && find "$SKILL_DIR" -type f -print0) | xargs -0 git add -- || exit 1
-git add -u -- "$SKILL_DIR" || exit 1
+if git check-ignore -q -- "$SKILL_DIR/SKILL.md"; then
+  echo "pre-commit: WARNING: git ignores $SKILL_DIR, so the skill files are not in the commit." >&2
+else
+  (cd "$SNAPSHOT" && find "$SKILL_DIR" -type f -print0) | xargs -0 git add -f -- || exit 1
+  git add -u -- "$SKILL_DIR" || exit 1
+fi
 if ! git diff --cached --quiet -- "$SKILL_DIR"; then
   echo "pre-commit: the commit includes the generated skill files in $SKILL_DIR." >&2
 fi

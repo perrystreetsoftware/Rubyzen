@@ -39,6 +39,13 @@ RSpec.describe Rubyzen::Skills::Generator, :skills do
     expect(generator.check.changes).to be_empty
   end
 
+  it 'shows the warnings of the catalog' do
+    write_project_file('spec/rubyzen/models/aliased_spec.rb', "R = Rubyzen::Rule\n")
+
+    expect(generator.generate.warnings).to contain_exactly(include('aliased_spec.rb:1'))
+    expect(generator.check.warnings).to contain_exactly(include('aliased_spec.rb:1'))
+  end
+
   it 'fails when no rule defines a Rubyzen::Rule' do
     File.delete(File.join(project_root, 'spec/rubyzen/models/no_callbacks_lint_spec.rb'))
 

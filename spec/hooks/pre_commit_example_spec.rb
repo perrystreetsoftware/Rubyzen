@@ -169,6 +169,29 @@ RSpec.describe 'hooks/pre-commit.example', :skills do
     expect(read_project_file("#{skill_dir}/.private/notes.md")).to eq('More notes.')
   end
 
+  it 'warns and allows the commit when git ignores the skill folder' do
+    git!('rm', '-q', '-r', '--cached', skill_dir)
+    write_project_file('.gitignore', ".fake-bin/\n.agents/\n")
+    git!('add', '.gitignore')
+    write_rule(rule_file, description: 'Models have no after_save callbacks.')
+    git!('add', rule_file)
+
+    output = git!('commit', '-q', '-m', 'ignored')
+
+    expect(output).to include("WARNING: git ignores #{skill_dir}")
+    expect(git!('ls-files', skill_dir)).to be_empty
+    expect(read_project_file("#{skill_dir}/references/models.md")).to include('Models have no after_save callbacks.')
+  end
+
+  it 'adds a new page when git tracks the skill but an ignore pattern matches the page' do
+    write_project_file('.gitignore', ".fake-bin/\n.agents/\n")
+    write_rule('spec/rubyzen/models/no_scopes_lint_spec.rb', description: 'Models have no scopes.')
+    git!('add', '.gitignore', 'spec')
+    git!('commit', '-q', '-m', 'add')
+
+    expect(committed_files).to include("#{skill_dir}/references/models/no-scopes.md")
+  end
+
   it 'does not delete files that git does not track' do
     git!('rm', '-q', '-r', skill_dir)
     git!('commit', '-q', '-m', 'remove the skill')

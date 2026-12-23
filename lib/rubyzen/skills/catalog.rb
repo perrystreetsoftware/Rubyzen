@@ -38,6 +38,10 @@ module Rubyzen
       #   the configuration root. The skill does not include them.
       attr_reader :files_without_rules
 
+      # @return [Array<String>] the places that may define a rule which the catalog does not have,
+      #   because the code does not call +Rubyzen::Rule.new+ by its full name
+      attr_reader :warnings
+
       # Reads every +Rubyzen::Rule.new+ definition in the rules directories.
       #
       # @param config [Config]
@@ -51,9 +55,11 @@ module Rubyzen
 
       # @param entries [Array<Entry>]
       # @param files_without_rules [Array<String>]
-      def initialize(entries, files_without_rules: [])
+      # @param warnings [Array<String>]
+      def initialize(entries, files_without_rules: [], warnings: [])
         @entries = entries.sort_by(&:id).freeze
         @files_without_rules = files_without_rules.sort.freeze
+        @warnings = warnings.dup.freeze
         freeze
       end
 
@@ -86,6 +92,7 @@ module Rubyzen
           @problems = []
           @entries = []
           @files_without_rules = []
+          @warnings = []
         end
 
         # @return [Catalog]
@@ -98,7 +105,7 @@ module Rubyzen
           check_category_spellings
           raise Error, "cannot generate the skill files:\n#{@problems.map { |problem| "  #{problem}" }.join("\n")}" if @problems.any?
 
-          Catalog.new(@entries, files_without_rules: @files_without_rules)
+          Catalog.new(@entries, files_without_rules: @files_without_rules, warnings: @warnings)
         end
 
         private
@@ -167,11 +174,35 @@ module Rubyzen
             return @problems << "#{location}: syntax error: #{diagnostic&.message || 'cannot parse the file'}"
           end
 
+          warn_about_indirect_rules(processed.ast, file) if processed.ast
           rules = processed.ast ? Declarations::FileDeclaration.new(file, processed.ast).rules : []
           @files_without_rules << relative(file) if rules.empty? && lint_file?(file)
           rules.each { |declaration| add(declaration, file, rules_path) }
         rescue SystemCallError => e
           @problems << "#{relative(file)}: cannot read the file: #{e.message}"
+        end
+
+        # A rule that the code creates through another name (+Rule.new+, or +R.new+ after
+        # +R = Rubyzen::Rule+) is not read. Without a warning, its page would disappear silently.
+        def warn_about_indirect_rules(ast, file)
+          ast.each_node(:const).select { |const| indirect_rule?(const) }.each do |const|
+            code = const.const_name == 'Rule' ? 'Rule.new' : const.parent.source.lines.first.strip
+            @warnings << "#{relative(file)}:#{const.first_line}: the skill does not include rules that `#{code}` creates. " \
+                         'Call `Rubyzen::Rule.new` with its full name.'
+          end
+        end
+
+        # True for the receiver of +Rule.new+, and for a +Rubyzen::Rule+ that the code assigns,
+        # returns or inherits from. An argument, such as +is_a?(Rubyzen::Rule)+, creates no rule.
+        def indirect_rule?(const)
+          parent = const.parent
+          return false if parent.nil?
+
+          case const.const_name
+          when 'Rule' then parent.call_type? && parent.receiver.equal?(const) && parent.method?(:new)
+          when 'Rubyzen::Rule' then !parent.call_type? && !parent.const_type?
+          else false
+          end
         end
 
         def add(declaration, file, rules_path)
