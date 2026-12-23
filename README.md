@@ -126,6 +126,57 @@ it 'controllers have no if statements' do
 end
 ```
 
+## Generate a skill from your lint rules
+
+Rubyzen can generate a skill from your lint rules, so that AI agents know the rules before they write code.
+
+We recommend this for every project that uses AI agents. Without the skill, an agent learns about a rule only when the rule fails, and by then the code is already there. With the skill, the agent reads the rules first and writes code that follows them. At the end of the task, fewer lint rules fail and the agent has less code to correct.
+
+### Setup
+
+Give this prompt to your agent:
+
+```
+Set up the Rubyzen skill in this project. Follow the instructions in
+https://raw.githubusercontent.com/perrystreetsoftware/Rubyzen/main/skills/setup-rubyzen-skill/SKILL.md
+```
+
+The agent adds the configuration, generates the skill files, installs a pre-commit hook and adds a CI check. It also adds an instruction to your `AGENTS.md` or `CLAUDE.md` file, so that agents read the skill before each task. To do the setup yourself, follow the steps in the [same file](skills/setup-rubyzen-skill/SKILL.md).
+
+After the setup, the hook generates the skill files each time you commit a change to a lint rule. Do not edit these files. The setup works with RSpec and Minitest.
+
+### Categories
+
+The skill puts the lint rules into categories, so that an agent reads only the rules that it needs. The category of a rule is the folder of its file. For example, `spec/architecture/controllers/no_ifs_spec.rb` is in `controllers`. To use a different category, set `category` in the `Rubyzen::Rule`.
+
+Describe each category in `.rubyzen.yml`. Say what it is about, and when an agent must read its rules:
+
+```yaml
+skills:
+  rules: spec/architecture
+  categories:
+    controllers: Rules for controllers in app/controllers. Read them before you create or change a controller.
+    models: Rules for ActiveRecord models. Read them before you create or change a model.
+```
+
+### Disclosure
+
+Set `disclosure` in a `Rubyzen::Rule` to choose when agents read the rule. This is the same idea as progressive disclosure in agent skills: an agent reads only what it needs for the task.
+
+- `:progressive` (default): agents read the rule only when they work on related code. For example, they read a rule about controllers when the task changes a controller. Use it for most rules.
+- `:upfront`: agents read the rule for every task that changes Ruby code. Use it only for the few rules that apply everywhere, because agents read them each time.
+- `:deferred`: agents do not read the rule before a task. They see it only if their code breaks the rule and the test fails. Use it for rules that agents rarely break.
+
+```ruby
+Rubyzen::Rule.new do
+  disclosure :upfront
+  description 'Code does not rescue StandardError.'
+  fix_hint 'Rescue the specific error that you expect.'
+end
+```
+
+The category and the disclosure change only the skill. The lint rule works the same.
+
 ## Run your lint rules
 
 ```bash
@@ -165,7 +216,9 @@ If you use Minitest in Rails, run `bin/rails test test/architecture` instead. Fo
 
 ## AI Agent Skills
 
-Rubyzen includes agent skills in `.claude/skills/` (also symlinked at `.github/skills/`) that work with both Claude Code and GitHub Copilot:
+To set up the skill that Rubyzen generates from your lint rules, use [`setup-rubyzen-skill`](skills/setup-rubyzen-skill/SKILL.md). See [Generate a skill from your lint rules](#generate-a-skill-from-your-lint-rules).
+
+Rubyzen also includes agent skills in `.claude/skills/` (also symlinked at `.github/skills/`) that work with both Claude Code and GitHub Copilot:
 
 | Skill | Purpose |
 |---|---|

@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# Generates an agent skill from the Rubyzen::Rule definitions of the lint rules.
+# Run `rubyzen-skills --help` for the options.
+require_relative '../lib/rubyzen'
+
+# Rule files and the skill are UTF-8, also when the locale is not (for example, a git client
+# that starts the pre-commit hook without LANG).
+verbose, $VERBOSE = $VERBOSE, nil # setting default_external warns under `ruby -w`
+Encoding.default_external = Encoding::UTF_8
+$VERBOSE = verbose
+
+exit Rubyzen::Skills::CommandLine.new(ARGV).run

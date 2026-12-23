@@ -14,7 +14,9 @@ Gem::Specification.new do |spec|
 
   spec.required_ruby_version = '>= 3.1'
 
-  spec.files = Dir.glob(%w[lib/**/*.rb rubyzen-lint.gemspec LICENSE README.md CHANGELOG.md])
+  spec.files = Dir.glob(%w[lib/**/*.rb exe/* hooks/* skills/**/*.md rubyzen-lint.gemspec LICENSE README.md CHANGELOG.md])
+  spec.bindir = 'exe'
+  spec.executables = ['rubyzen-skills']
   spec.require_paths = ['lib']
 
   spec.add_dependency 'rubocop-ast', '~> 1.26'

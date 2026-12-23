@@ -67,7 +67,8 @@ Project
         │     └── .statements → ExpressionsCollection
         ├── .constants → ConstantsCollection
         ├── .regexps → RegexpsCollection
-        └── .requires → RequiresCollection
+        ├── .requires → RequiresCollection
+        └── .rules → RulesCollection
 ```
 
 Every arrow is a method that returns a typed collection. Collections support chaining via filtering methods.
@@ -83,6 +84,8 @@ lib/rubyzen/
 ├── expectation_helpers.rb        # Rubyzen::ExpectationHelpers — shared engine for matchers + assertions
 ├── rule.rb                       # Rubyzen::Rule — structured explanation passed as `rule:` to matchers + assertions
 ├── project.rb                    # Parses all .rb files, returns FileCollection
+├── skills.rb                     # Rubyzen::Skills — agent skill generation (see "Skill Generation")
+├── skills/                       # Config, Catalog, Renderer, Writer, Generator, CommandLine
 ├── declarations/                 # Domain objects wrapping AST nodes
 │   ├── file_declaration.rb
 │   ├── class_declaration.rb
@@ -98,7 +101,8 @@ lib/rubyzen/
 │   ├── if_statement_declaration.rb
 │   ├── macro_declaration.rb
 │   ├── raise_declaration.rb
-│   └── rescue_declaration.rb
+│   ├── rescue_declaration.rb
+│   └── rule_declaration.rb
 ├── collections/                  # Typed arrays with filtering/aggregation
 │   ├── base_collection.rb        # Extends Array, provides filter method
 │   ├── file_collection.rb
@@ -115,6 +119,7 @@ lib/rubyzen/
 │   ├── macros_collection.rb
 │   ├── raises_collection.rb
 │   ├── rescues_collection.rb
+│   ├── rules_collection.rb
 │   └── declaration_collection.rb
 ├── providers/                    # Mixins included in declarations
 │   ├── file_path_provider.rb
@@ -133,6 +138,7 @@ lib/rubyzen/
 │   ├── raises_provider.rb
 │   ├── rescues_provider.rb
 │   ├── visibility_provider.rb
+│   ├── rules_provider.rb
 │   └── collection_filter_provider.rb
 ├── matchers/                     # RSpec matchers (loaded by rubyzen/rspec)
 │   ├── zen_empty_matcher.rb
@@ -148,6 +154,10 @@ lib/rubyzen/
 ├── cache/
 │   └── parse_cache.rb           # SHA256-based in-memory parse cache
 └── version.rb                    # Gem version constant
+
+exe/rubyzen-skills                # Command that generates the agent skill
+hooks/pre-commit.example          # Pre-commit hook template that generates the skill files
+skills/setup-rubyzen-skill/       # Skill for users: sets up the generated skill in their project
 
 sample_project/
 ├── src/                          # Sample app with intentional violations
@@ -236,7 +246,7 @@ Each declaration wraps an AST node and exposes domain-specific methods:
 
 | Declaration | Key Methods | Providers |
 |---|---|---|
-| `FileDeclaration` | `name`, `classes`, `modules` | FilePathProvider, LinesOfCodeProvider, ConstantsProvider, RegexpsProvider, RequiresProvider, CallSiteProvider, BlocksProvider |
+| `FileDeclaration` | `name`, `classes`, `modules` | FilePathProvider, LinesOfCodeProvider, ConstantsProvider, RegexpsProvider, RequiresProvider, CallSiteProvider, BlocksProvider, RulesProvider |
 | `ClassDeclaration` | `name`, `superclass_name`, `instance_methods`, `class_methods`, `top_level_module` | FilePathProvider, ClassNameProvider, LinesOfCodeProvider, ConstantsProvider, RegexpsProvider, AttributesProvider, MacrosProvider, BlocksProvider, IfStatementsProvider, RescuesProvider, RaisesProvider |
 | `MethodDeclaration` | `name`, `parameters`, `parameters?`, `returns`, `return_expressions`, `assignments` | FilePathProvider, ClassNameProvider, LinesOfCodeProvider, CallSiteProvider, BlocksProvider, IfStatementsProvider, ConstantsProvider, VisibilityProvider, RescuesProvider, RaisesProvider, ReturnsProvider, AssignmentsProvider |
 | `CallSiteDeclaration` | `name`, `receiver`, `receiver_expression`, `method_name`, `arguments`, `enclosing_blocks`, `keyword_args`, `keyword_arg_value_pairs`, `symbols`, `strings` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider, ArgumentsProvider, EnclosingBlocksProvider |
@@ -253,6 +263,7 @@ Each declaration wraps an AST node and exposes domain-specific methods:
 | `IfStatementDeclaration` | `name`, `condition_source` | FilePathProvider, ClassNameProvider, LineNumberProvider, SourceCodeProvider |
 | `RaiseDeclaration` | `exception_types`, `with_string?`, `message` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 | `RescueDeclaration` | `exception_types` | FilePathProvider, LineNumberProvider, ClassNameProvider |
+| `RuleDeclaration` | `id`, `explicit_id`, `category`, `disclosure`, `description`, `rationale`, `fix_hint`, `bad_example`, `good_example`, `problems`, `static?`, `to_rule` | FilePathProvider, LineNumberProvider, ClassNameProvider, SourceCodeProvider |
 
 ## Matchers (RSpec) and Assertions (Minitest)
 
@@ -305,7 +316,27 @@ expect(violations).to zen_empty(rule:, baseline: [...])  # RSpec
 assert_zen_empty(violations, rule: rule, baseline: [...]) # Minitest
 ```
 
+A `Rule` can also set `id`, `category` and `disclosure`. They do not change the failure message. They tell `rubyzen-skills` where to show the rule in the generated agent skill (see "Skill Generation").
+
 **Important (RSpec only):** Use `{ }` braces (not `do...end`) with `zen_true`/`zen_false` — `do...end` binds to `expect()` instead of the matcher due to Ruby precedence. This caveat does not apply to the Minitest assertions (the block binds to the assertion method either way).
+
+## Skill Generation
+
+`rubyzen-skills` (`exe/rubyzen-skills` → `Rubyzen::Skills::CommandLine`) generates an agent skill from the `Rubyzen::Rule` definitions of a project's lint rules. It reads the rule files statically (no test run), so it is fast enough for a pre-commit hook and works the same for RSpec and Minitest.
+
+```
+.rubyzen.yml ─→ Skills::Config
+rule files ──→ Skills::Catalog (FileDeclaration#rules → RuleDeclaration → Rubyzen::Rule)
+                 └→ Skills::Renderer (SKILL.md, references/<category>.md, references/<category>/<id>.md)
+                      └→ Skills::Writer (updates changed files, removes stale ones; #changes for --check)
+Skills::Generator runs the three steps. Skills::CommandLine parses the options.
+```
+
+- A `RuleDeclaration` reads only literal sections (strings, heredocs without interpolation, symbols, numbers, booleans). Anything else is a `#problem`, and the generator stops with every problem and its location. `skills.exclude` skips files (e.g. helpers that build rules dynamically).
+- Only calls of `Rubyzen::Rule.new` by its full name are read. `Catalog#warnings` lists the places that create a rule through another name (`Rule.new`, `R = Rubyzen::Rule`).
+- `Rubyzen::Rule` has three skill-only sections: `id` (default: derived from the file name), `category` (default: the first folder below the rules directory) and `disclosure` (`:upfront`, `:progressive` (default), `:deferred`).
+- `SKILL.md` shows upfront rules in its body. Its description lists only the categories.
+- The generator owns the skill folder. It refuses to write into a folder whose `SKILL.md` lacks `Renderer::GENERATED_MARKER`.
 
 ## Configuration
 
@@ -319,7 +350,7 @@ Relative paths are resolved against `Dir.pwd`.
 
 ## Skills
 
-The following skills are available in `.claude/skills/` to guide AI agents:
+`skills/` contains skills for projects that use Rubyzen. They are part of the gem. The skills in `.claude/skills/` are for work on Rubyzen itself and for lint rules:
 
 | Skill | Purpose |
 |---|---|

@@ -65,6 +65,17 @@ RSpec.describe Rubyzen::Collections::FileCollection do
     end
   end
 
+  describe '#rules' do
+    it 'returns a RulesCollection with the rules of every file' do
+      file1 = parse_ruby("Rubyzen::Rule.new(description: 'One.')", file_path: '/spec/one_spec.rb')
+      file2 = parse_ruby("x = 1\nRubyzen::Rule.new(description: 'Two.')", file_path: '/spec/two_spec.rb')
+      coll = Rubyzen::Collections::FileCollection.new([file1, file2])
+
+      expect(coll.rules).to be_a(Rubyzen::Collections::RulesCollection)
+      expect(coll.rules.map(&:id)).to eq(%w[one two])
+    end
+  end
+
   describe '#requires' do
     it 'returns a RequiresCollection' do
       file = parse_ruby(<<~RUBY, file_path: '/app/init.rb')

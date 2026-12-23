@@ -321,10 +321,33 @@ end
 
 - Use the block DSL. Write prose as a plain string, or as a `<<~TEXT` heredoc when it spans lines. Write examples as `<<~RUBY` heredocs, or another delimiter such as `<<~TREE` when an example isn't Ruby. Examples are strings on purpose: Rubyzen parses spec files too, so example code written as real Ruby would show up as real call sites in rules that scan specs.
 - For a one-line rule, keywords are fine: `Rubyzen::Rule.new(description: '...', fix_hint: '...')`. Don't mix keywords with a block.
-- Inside the block, `self` is the builder. To use a helper from the surrounding scope, take the builder as a parameter instead: `Rubyzen::Rule.new { |r| r.description summary }`.
+- Inside the block, `self` is the builder. You can also take the builder as a parameter: `Rubyzen::Rule.new { |r| r.description '...' }`.
+- Give every section a literal value: a string, a heredoc without `#{}` interpolation, or a symbol. `rubyzen-skills` reads the rules without running them (see [Fields for the generated skill](#fields-for-the-generated-skill)). It stops with an error when a section is a variable, a method call or an interpolated string.
 - In RSpec, define the rule as `let(:rule)` (a constant inside a `describe` block leaks into the global namespace). In Minitest, define it as a constant on the test class: `RULE = Rubyzen::Rule.new do ... end`.
 - When one file has several `it` blocks that check different things, give each its own rule (`let(:ifs_rule)`, `let(:size_rule)`).
 - A plain string message still works and takes precedence if both are passed, but prefer `rule:`.
+
+### Fields for the generated skill
+
+Rubyzen generates a skill from the lint rules, so that agents can read the rules before they write code (see the README). A `Rubyzen::Rule` has three fields for this skill. Most rules do not need them. They change only the skill. The lint rule works the same.
+
+| Field | What it is | Default | Set it when |
+|---|---|---|---|
+| `category` | The category of the rule in the skill | The folder of the file: `spec/rubyzen/controllers/…` → `controllers` | The file is not in the correct folder for its layer |
+| `id` | The file name of the rule in the skill | The name of the file: `no_ifs_lint_spec.rb` → `no-ifs` | Two rules get the same id, for example because one file has two rules |
+| `disclosure` | When agents read the rule | `:progressive`: only when they work on related code | `:upfront`: the rule applies everywhere, so agents must read it for every task that changes Ruby code. `:deferred`: agents rarely break the rule, so they see it only if the test fails |
+
+```ruby
+Rubyzen::Rule.new do
+  id 'no-ifs-in-controllers'
+  category :controllers
+  disclosure :upfront
+  description 'Controllers do not contain if statements.'
+  # ...
+end
+```
+
+If the project has the pre-commit hook of Rubyzen, the hook generates the skill files. If not, run `bundle exec rubyzen-skills` and commit the result. Do not edit the skill files.
 
 ## Failure Messages
 
@@ -362,4 +385,6 @@ Stale baseline entries:
 - [ ] Uses `zen_empty` for "must not" rules, `zen_true { }` for "must always" rules
 - [ ] Uses `{ }` braces (not `do...end`) with `zen_true`/`zen_false`
 - [ ] Passes a `Rubyzen::Rule` via `rule:` with a description, rationale, fix hint, and bad/good examples
+- [ ] Every section of the `Rubyzen::Rule` is a literal (no variables, method calls or `#{}` interpolation)
+- [ ] When the project uses `rubyzen-skills`: `bundle exec rubyzen-skills` runs without errors
 - [ ] `bundle exec rspec path/to/spec` runs successfully
