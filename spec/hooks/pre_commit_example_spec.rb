@@ -181,6 +181,35 @@ RSpec.describe 'hooks/pre-commit.example', :skills do
     expect(read_project_file("#{skill_dir}/.private/notes.md")).to eq('More notes.')
   end
 
+  it 'does not commit changes in tracked hidden files of the skill folder' do
+    write_project_file("#{skill_dir}/.notes", 'My notes.')
+    write_project_file("#{skill_dir}/references/.private/notes.md", 'More notes.')
+    git!('add', '-f', skill_dir)
+    git!('commit', '-q', '-m', 'notes')
+    write_project_file("#{skill_dir}/.notes", 'Not staged.')
+    write_project_file("#{skill_dir}/references/.private/notes.md", 'Not staged.')
+    write_rule('spec/rubyzen/models/no_scopes_lint_spec.rb', description: 'Models have no scopes.')
+    git!('rm', '-q', rule_file)
+    git!('add', 'spec')
+    git!('commit', '-q', '-m', 'replace the rule')
+
+    expect(committed_files).to include("#{skill_dir}/references/models/no-callbacks.md", "#{skill_dir}/references/models/no-scopes.md")
+    expect(committed_files.grep(/notes/)).to be_empty
+  end
+
+  it 'stops the commit when it cannot copy the skill files' do
+    write_project_file('.fake-bin/cp', "#!/bin/sh\necho 'cp: No space left on device' >&2\nexit 1\n")
+    File.chmod(0o755, File.join(fake_bin, 'cp'))
+    write_rule(rule_file, description: 'Models have no after_save callbacks.')
+    git!('add', rule_file)
+
+    output, status = git('commit', '-q', '-m', 'full disk')
+
+    expect(status).to eq(1)
+    expect(output).to include("cannot copy the skill files to #{skill_dir}")
+    expect(git!('diff', '--cached', '--name-only').split("\n")).to eq([rule_file])
+  end
+
   it 'warns and allows the commit when git ignores the skill folder' do
     git!('rm', '-q', '-r', '--cached', skill_dir)
     write_project_file('.gitignore', ".fake-bin/\n.agents/\n")

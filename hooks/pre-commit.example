@@ -73,14 +73,17 @@ fi
 
 # Replace the generated files and add them to the commit. Hidden files, such as .DS_Store, stay as
 # they are, because they are not part of the skill.
-mkdir -p "$SKILL_DIR"
-(cd "$SKILL_DIR" && find . ! -type d ! -path '*/.*' -exec rm -f {} +)
-cp -R "$SNAPSHOT/$SKILL_DIR/." "$SKILL_DIR/"
+if ! { mkdir -p "$SKILL_DIR" &&
+       (cd "$SKILL_DIR" && find . ! -type d ! -path '*/.*' -exec rm -f {} +) &&
+       cp -R "$SNAPSHOT/$SKILL_DIR/." "$SKILL_DIR/"; }; then
+  echo "pre-commit: cannot copy the skill files to $SKILL_DIR. Fix the error above and commit again." >&2
+  exit 1
+fi
 if git check-ignore -q -- "$SKILL_DIR/SKILL.md"; then
   echo "pre-commit: WARNING: git ignores $SKILL_DIR, so the skill files are not in the commit." >&2
 else
   (cd "$SNAPSHOT" && find "$SKILL_DIR" -type f -print0) | xargs -0 git add -f -- || exit 1
-  git add -u -- "$SKILL_DIR" || exit 1
+  git add -u -- "$SKILL_DIR" ":(exclude,glob)$SKILL_DIR/**/.*" ":(exclude,glob)$SKILL_DIR/**/.*/**" || exit 1
 fi
 if ! git diff --cached --quiet -- "$SKILL_DIR"; then
   echo "pre-commit: the commit includes the generated skill files in $SKILL_DIR." >&2

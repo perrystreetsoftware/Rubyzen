@@ -71,6 +71,18 @@ RSpec.describe Rubyzen::Skills::Writer, :skills do
     expect(File.read(outside)).to eq('precious')
   end
 
+  it 'does not write through a symbolic link that has the name of its temporary file' do
+    outside = write_project_file('outside/notes.md', 'precious')
+    write_project_file('skills/rubyzen/SKILL.md', skill)
+    link = File.join(skill_path, "SKILL.md.#{Process.pid}.tmp")
+    File.symlink(outside, link)
+
+    expect { writer.write(files.merge('SKILL.md' => "#{skill}new\n")) }.to raise_error(Rubyzen::Skills::Error, /File exists/)
+    expect(File.read(outside)).to eq('precious')
+    expect(File.symlink?(link)).to be(true)
+    expect(File.symlink?(File.join(skill_path, 'SKILL.md'))).to be(false)
+  end
+
   it 'writes into an empty folder' do
     FileUtils.mkdir_p(skill_path)
 

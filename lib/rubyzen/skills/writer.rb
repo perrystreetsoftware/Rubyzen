@@ -111,13 +111,19 @@ module Rubyzen
       end
 
       # Writes a temporary file and renames it, so that an interrupted run leaves no partial file.
+      # EXCL fails when the temporary file exists, also as a symbolic link to another file.
       def write_file(path, content)
         FileUtils.mkdir_p(File.dirname(path))
         temporary = "#{path}.#{Process.pid}.tmp"
-        File.binwrite(temporary, content)
+        created = false
+        File.open(temporary, File::WRONLY | File::CREAT | File::EXCL | File::BINARY) do |file|
+          created = true
+          file.write(content)
+        end
         File.rename(temporary, path)
+        created = false
       ensure
-        FileUtils.rm_f(temporary) if temporary && File.exist?(temporary)
+        FileUtils.rm_f(temporary) if created
       end
 
       def remove_empty_directories
