@@ -64,10 +64,16 @@ if ! (set -o pipefail; git ls-files -z -- "$RUBYZEN_CONFIG" "${RULES_DIRS[@]}" |
   echo "pre-commit: cannot copy the staged rule files. Fix the error above and commit again." >&2
   exit 1
 fi
-# An absolute link in the snapshot points to the working tree, which can have changes that are not staged.
-absolute_link=$(find "$SNAPSHOT" -type l -exec sh -c 'case "$(readlink "$1")" in /*) echo "$1" ;; esac' _ {} \; | head -n 1)
-if [ -n "$absolute_link" ]; then
-  echo "pre-commit: ${absolute_link#"$SNAPSHOT/"} is an absolute symbolic link. Use a relative link inside the rules directories." >&2
+# A link that points out of the snapshot can reach the working tree, which can have changes that are not staged.
+outside_link=$(ruby -rfind -e '
+  root = File.realpath(ARGV[0])
+  Find.find(root) do |path|
+    next unless File.symlink?(path) && File.exist?(path)
+    puts path.delete_prefix("#{root}/") unless "#{File.realpath(path)}/".start_with?("#{root}/")
+  end' "$SNAPSHOT") || exit 1
+if [ -n "$outside_link" ]; then
+  echo "pre-commit: the symbolic link $outside_link points out of the copied directories." >&2
+  echo "pre-commit: use a relative link to a folder inside the rules directories." >&2
   exit 1
 fi
 

@@ -96,16 +96,21 @@ RSpec.describe 'hooks/pre-commit.example', :skills do
     expect(output).to include('must be a literal').and include('rubyzen-skills failed')
   end
 
-  it 'stops the commit when a rules directory has an absolute symbolic link, which points out of the snapshot' do
-    write_rule('shared/jobs/no_sleep_lint_spec.rb', description: 'Jobs do not sleep.')
-    File.symlink(File.join(project_root, 'shared/jobs'), File.join(project_root, 'spec/rubyzen/jobs'))
-    git!('add', 'shared', 'spec')
+  # The `../` components go up to the root folder from the repository and from the snapshot.
+  { 'an absolute' => '', 'a relative' => '../' * 40 }.each do |kind, prefix|
+    it "stops the commit when #{kind} symbolic link points out of the snapshot" do
+      write_rule('shared/jobs/no_sleep_lint_spec.rb', description: 'Jobs do not sleep.')
+      target = File.join(project_root, 'shared/jobs')
+      target = prefix + target.delete_prefix('/') unless prefix.empty?
+      File.symlink(target, File.join(project_root, 'spec/rubyzen/jobs'))
+      git!('add', 'shared', 'spec')
 
-    output, status = git('commit', '-q', '-m', 'link')
+      output, status = git('commit', '-q', '-m', 'link')
 
-    expect(status).to eq(1)
-    expect(output).to include('spec/rubyzen/jobs is an absolute symbolic link')
-    expect(git!('diff', '--cached', '--name-only', '--', skill_dir)).to be_empty
+      expect(status).to eq(1)
+      expect(output).to include('the symbolic link spec/rubyzen/jobs points out of the copied directories')
+      expect(git!('diff', '--cached', '--name-only', '--', skill_dir)).to be_empty
+    end
   end
 
   it 'follows a relative symbolic link inside the rules directory' do
